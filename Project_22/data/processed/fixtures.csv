@@ -1,0 +1,16 @@
+match_id,round,team1,team2,seed1,seed2,depends_on
+M1,Round of 16,Spain,Slovenia,1.0,16.0,
+M2,Round of 16,France,Romania,8.0,9.0,
+M3,Round of 16,Türkiye,Netherlands,5.0,12.0,
+M4,Round of 16,Portugal,Italy,4.0,13.0,
+M5,Round of 16,Switzerland,Georgia,6.0,11.0,
+M6,Round of 16,Austria,Slovakia,3.0,14.0,
+M7,Round of 16,England,Belgium,7.0,10.0,
+M8,Round of 16,Germany,Denmark,2.0,15.0,
+M9,Quarter-final,Winner_M1,Winner_M2,,,"M1,M2"
+M10,Quarter-final,Winner_M3,Winner_M4,,,"M3,M4"
+M11,Quarter-final,Winner_M5,Winner_M6,,,"M5,M6"
+M12,Quarter-final,Winner_M7,Winner_M8,,,"M7,M8"
+M13,Semi-final,Winner_M9,Winner_M10,,,"M9,M10"
+M14,Semi-final,Winner_M11,Winner_M12,,,"M11,M12"
+M15,Final,Winner_M13,Winner_M14,,,"M13,M14"
