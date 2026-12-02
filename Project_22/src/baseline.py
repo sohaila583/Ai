@@ -1,4 +1,3 @@
-# src/baseline.py
 import pandas as pd
 from pathlib import Path
 from src.problem_config import FIXTURES_PATH, VENUES, TIME_SLOTS, PROJECT_ROOT
@@ -12,7 +11,6 @@ def generate_baseline_schedule():
     """
     fixtures = pd.read_csv(FIXTURES_PATH)
     
-    # We will use the exact dates from Person 1's test_valid_schedule.py
     match_dates = {
         "M1": "2027-06-14", "M2": "2027-06-14", "M3": "2027-06-14", "M4": "2027-06-14",
         "M5": "2027-06-15", "M6": "2027-06-15", "M7": "2027-06-15", "M8": "2027-06-15",
@@ -24,15 +22,14 @@ def generate_baseline_schedule():
 
     schedule = []
     
-    # Assign venues round-robin and alternate time slots to avoid clashes
     for i, row in fixtures.iterrows():
         match_id = row["match_id"]
         
         schedule.append({
             "match_id": match_id,
             "date": match_dates[match_id],
-            "time": TIME_SLOTS[i % len(TIME_SLOTS)], # Cycle through 15:00, 18:00, 21:00
-            "venue": VENUES[i % len(VENUES)]         # Cycle through 10 venues
+            "time": TIME_SLOTS[i % len(TIME_SLOTS)], 
+            "venue": VENUES[i % len(VENUES)]         
         })
 
     return pd.DataFrame(schedule)
