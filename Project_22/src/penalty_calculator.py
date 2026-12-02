@@ -1,8 +1,7 @@
 
 from collections import Counter
 from src.problem_config import VENUES
-
-# Weights for soft constraints 
+ 
 WEIGHT_PREFERRED_VENUE = 10
 WEIGHT_VENUE_DISTRIBUTION = 5
 WEIGHT_DAILY_DISTRIBUTION = 5
