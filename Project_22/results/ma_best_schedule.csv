@@ -1,0 +1,16 @@
+match_id,date,time,venue
+M1,2027-06-17,18:00,Stuttgart Arena
+M2,2027-06-17,21:00,Olympiastadion Berlin
+M3,2027-06-19,18:00,Cologne Stadium
+M4,2027-06-15,18:00,Leipzig Stadium
+M5,2027-06-16,15:00,Volksparkstadion Hamburg
+M6,2027-06-18,18:00,Olympiastadion Berlin
+M7,2027-06-14,15:00,Allianz Arena Munich
+M8,2027-06-14,15:00,Düsseldorf Arena
+M9,2027-06-23,15:00,Arena AufSchalke
+M10,2027-06-22,21:00,Düsseldorf Arena
+M11,2027-06-21,21:00,BVB Stadion Dortmund
+M12,2027-06-20,21:00,Allianz Arena Munich
+M13,2027-06-26,18:00,Frankfurt Arena
+M14,2027-06-25,15:00,Arena AufSchalke
+M15,2027-06-29,21:00,Frankfurt Arena

@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import pandas as pd
 
@@ -22,7 +21,7 @@ def load_dataset():
 
 
 def inspect_dataset(df):
-    print("\n========== DATASET INFORMATION ==========")
+    print("\nDataset information")
 
     print("\nShape:")
     print(df.shape)
@@ -69,7 +68,7 @@ if __name__ == "__main__":
 
     knockout = get_knockout_matches(dataset)
 
-    print("\n========== KNOCKOUT MATCHES ==========")
+    print("\nKnockout matches")
     print(knockout.to_string(index=False))
 
     print("\nNumber of knockout matches:", len(knockout))

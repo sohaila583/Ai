@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import pandas as pd
 
@@ -153,7 +152,7 @@ if __name__ == "__main__":
 
     preferred_venues = generate_team_preferred_venues()
 
-    print("\n========== TEAM PREFERRED VENUES ==========")
+    print("\nTeam preferred venues")
 
     for team, venue in preferred_venues.items():
         print(f"{team}: {venue}")

@@ -1,4 +1,3 @@
-
 from collections import Counter
 from datetime import datetime, timedelta
 
@@ -15,11 +14,10 @@ from .problem_config import (
 )
 
 from .penalty_calculator import calculate_total_penalty
+from .schedule import get_tournament_dates
 
 
-# ==========================================
-# 1. CONSTRAINT DEFINITIONS
-# ==========================================
+# Constraint definitions
 
 HARD_CONSTRAINTS = [
     "Every match must be scheduled exactly once.",
@@ -37,9 +35,7 @@ SOFT_CONSTRAINTS = [
 ]
 
 
-# ==========================================
-# 2. CONSTRAINT CHECKING FUNCTIONS
-# ==========================================
+# Constraint checking functions
 
 # Venue conflicts
 
@@ -131,7 +127,6 @@ def check_team_conflicts(schedule, fixtures):
     return conflicts
 
 
-
 # Minimum 72-hour rest
 
 
@@ -200,7 +195,6 @@ def check_minimum_rest(schedule, fixtures):
                 })
 
     return violations
-
 
 
 # Preferred venue violations
@@ -311,9 +305,7 @@ def get_constraint_summary(schedule, fixtures, preferred_venues):
     }
 
 
-# ==========================================
-# 3. TESTING
-# ==========================================
+# Testing
 
 if __name__ == "__main__":
 
@@ -341,12 +333,12 @@ if __name__ == "__main__":
 
     # Display constraint definitions
 
-    print("\n========== HARD CONSTRAINTS ==========")
+    print("\nHard constraints")
 
     for i, constraint in enumerate(HARD_CONSTRAINTS, start=1):
         print(f"{i}. {constraint}")
 
-    print("\n========== SOFT CONSTRAINTS ==========")
+    print("\nSoft constraints")
 
     for i, constraint in enumerate(SOFT_CONSTRAINTS, start=1):
         print(f"{i}. {constraint}")
@@ -357,7 +349,7 @@ if __name__ == "__main__":
 
     # Test 72-hour rest
 
-    print("\n========== 72-HOUR REST TEST ==========")
+    print("\n72 hour rest test")
 
     rest_violations = summary["rest_violations"]
 
@@ -368,7 +360,7 @@ if __name__ == "__main__":
 
     # Test preferred venues
 
-    print("\n========== PREFERRED VENUE TEST ==========")
+    print("\nPreferred venue test")
 
     venue_violations = summary["preferred_venue_violations"]
 
@@ -382,10 +374,11 @@ if __name__ == "__main__":
     penalties = calculate_total_penalty(
         schedule,
         fixtures,
-        venue_violations
+        venue_violations,
+        get_tournament_dates()
     )
 
-    print("\n========== BASELINE PENALTIES ==========")
+    print("\nBaseline penalties")
 
     for name, value in penalties.items():
         print(f"{name}: {value}")

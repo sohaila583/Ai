@@ -1,22 +1,23 @@
+import pandas as pd
 
+from src.problem_config import FIXTURES_PATH
+from src.validation import validate_schedule
 from tests.test_valid_schedule import create_valid_test_schedule
-from src.validation import load_fixtures, validate_schedule
 
 
-if __name__ == "__main__":
+def test_team_conflict():
 
     schedule = create_valid_test_schedule()
-    fixtures = load_fixtures()
+    fixtures = pd.read_csv(FIXTURES_PATH)
 
-    # Make Spain play in both M1 and M2
-    fixtures.loc[fixtures["match_id"] == "M2", "team1"] = "Spain"
-
-    print("\n========== TEAM CONFLICT TEST ==========")
-
-    print(
-        fixtures[fixtures["match_id"].isin(["M1", "M2"])][
-            ["match_id", "team1", "team2"]
-        ].to_string(index=False)
+    fixtures.loc[fixtures["match_id"] == "M2", "team1"] = (
+        fixtures.loc[fixtures["match_id"] == "M1", "team1"].iloc[0]
     )
 
-    validate_schedule(schedule, fixtures)
+    errors = validate_schedule(
+        schedule,
+        fixtures,
+        verbose=False
+    )
+
+    assert len(errors) > 0

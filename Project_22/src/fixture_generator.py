@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import pandas as pd
 from .data_loader import load_dataset
@@ -215,7 +214,7 @@ def save_outputs(ranking, fixtures):
 
     fixtures_df.to_csv(fixtures_path, index=False)
 
-    print("\n========== FILES SAVED ==========")
+    print("\nFiles saved")
     print(f"Seed ranking: {ranking_path}")
     print(f"Fixtures: {fixtures_path}")
 
@@ -232,10 +231,10 @@ if __name__ == "__main__":
 
     fixtures = generate_fixtures(ranking)
 
-    print("\n========== TEAM SEEDING ==========")
+    print("\nTeam seeding")
     print(ranking.to_string(index=False))
 
-    print("\n========== SEEDED ROUND OF 16 ==========")
+    print("\nSeeded round of 16")
 
     for fixture in fixtures[:8]:
         print(

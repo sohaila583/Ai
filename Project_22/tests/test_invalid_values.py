@@ -1,28 +1,22 @@
+import pandas as pd
 
-from  tests.test_valid_schedule import create_valid_test_schedule
-from src.validation import load_fixtures, validate_schedule
+from src.problem_config import FIXTURES_PATH
+from src.validation import validate_schedule
+from tests.test_valid_schedule import create_valid_test_schedule
 
 
-if __name__ == "__main__":
+def test_invalid_values():
 
     schedule = create_valid_test_schedule()
+    fixtures = pd.read_csv(FIXTURES_PATH)
 
-    # Give M1 an invalid venue
-    schedule.loc[
-        schedule["match_id"] == "M1", "venue"
-    ] = "Invalid Stadium"
+    schedule.loc[0, "venue"] = "Invalid Stadium"
+    schedule.loc[1, "time"] = "12:00"
 
-    # Give M2 an invalid time
-    schedule.loc[
-        schedule["match_id"] == "M2", "time"
-    ] = "12:00"
-
-    print("\n========== INVALID VENUE AND TIME TEST ==========")
-
-    print(
-        schedule[schedule["match_id"].isin(["M1", "M2"])].to_string(index=False)
+    errors = validate_schedule(
+        schedule,
+        fixtures,
+        verbose=False
     )
 
-    fixtures = load_fixtures()
-
-    validate_schedule(schedule, fixtures)
+    assert len(errors) > 0

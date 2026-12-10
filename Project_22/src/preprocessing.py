@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import pandas as pd
 
@@ -86,10 +85,10 @@ if __name__ == "__main__":
 
     knockout, teams = preprocess_knockout_matches(dataset)
 
-    print("\n========== PREPROCESSED MATCHES ==========")
+    print("\nPreprocessed matches")
     print(knockout.to_string(index=False))
 
-    print("\n========== ROUND OF 16 TEAMS ==========")
+    print("\nRound of 16 teams")
     for i, team in enumerate(teams, start=1):
         print(f"{i}. {team}")
 

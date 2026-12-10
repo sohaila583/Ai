@@ -1,20 +1,21 @@
+import pandas as pd
 
+from src.problem_config import FIXTURES_PATH
+from src.validation import validate_schedule
 from tests.test_valid_schedule import create_valid_test_schedule
-from src.validation import load_fixtures, validate_schedule
 
 
-if __name__ == "__main__":
+def test_venue_conflict():
 
     schedule = create_valid_test_schedule()
+    fixtures = pd.read_csv(FIXTURES_PATH)
 
-    # Deliberately create a venue conflict
-    schedule.loc[schedule["match_id"] == "M2", "venue"] = (
-        schedule.loc[schedule["match_id"] == "M1", "venue"].iloc[0]
+    schedule.loc[1, "venue"] = schedule.loc[0, "venue"]
+
+    errors = validate_schedule(
+        schedule,
+        fixtures,
+        verbose=False
     )
 
-    print("\n========== VENUE CONFLICT TEST ==========")
-    print(schedule[schedule["match_id"].isin(["M1", "M2"])].to_string(index=False))
-
-    fixtures = load_fixtures()
-
-    validate_schedule(schedule, fixtures)
+    assert len(errors) > 0

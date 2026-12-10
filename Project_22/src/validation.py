@@ -1,26 +1,12 @@
-
 from pathlib import Path
 from datetime import datetime, timedelta
-
+from itertools import combinations
 import pandas as pd
-
-from .problem_config import (
-    FIXTURES_PATH,
-    VENUES,
-    TIME_SLOTS,
-    MINIMUM_REST_DAYS,
-    MATCH_DURATION_HOURS
-)
-
-from .schedule import (
-    TOURNAMENT_START_DATE,
-    NUMBER_OF_DAYS
-)
+from .problem_config import (FIXTURES_PATH, VENUES, TIME_SLOTS, MINIMUM_REST_DAYS, MATCH_DURATION_HOURS)
+from .schedule import (TOURNAMENT_START_DATE, NUMBER_OF_DAYS)
 
 
-# ==========================================
-# 1. PATHS
-# ==========================================
+# Paths
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,9 +15,7 @@ RESULTS_DIR = PROJECT_ROOT / "results"
 BASELINE_PATH = RESULTS_DIR / "baseline_schedule.csv"
 
 
-# ==========================================
-# 2. DATA LOADING
-# ==========================================
+# Data loading
 
 def load_schedule():
 
@@ -53,9 +37,12 @@ def load_fixtures():
     return pd.read_csv(FIXTURES_PATH)
 
 
-# ==========================================
-# 3. VALIDATION
-# ==========================================
+# Validation
+
+def make_error(error_type, message):
+
+    return {"type": error_type, "message": message}
+
 
 def validate_schedule(schedule=None, fixtures=None, verbose=True):
 
@@ -101,9 +88,7 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
                 f"Missing required column: {column}"
             )
 
-    # --------------------------------------
     # 1. Match completeness
-    # --------------------------------------
 
     expected_matches = set(
         fixtures["match_id"].astype(str)
@@ -117,14 +102,14 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
 
     unexpected_matches = actual_matches - expected_matches
 
-    if missing_matches:
+    for match_id in sorted(missing_matches):
         errors.append(
-            f"Missing matches: {sorted(missing_matches)}"
+            make_error("missing_match", f"Missing match: {match_id}")
         )
 
-    if unexpected_matches:
+    for match_id in sorted(unexpected_matches):
         errors.append(
-            f"Unexpected matches: {sorted(unexpected_matches)}"
+            make_error("unexpected_match", f"Unexpected match: {match_id}")
         )
 
     if schedule["match_id"].duplicated().any():
@@ -134,13 +119,12 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
             "match_id"
         ].astype(str).unique().tolist()
 
-        errors.append(
-            f"Duplicate matches: {duplicates}"
-        )
+        for match_id in duplicates:
+            errors.append(
+                make_error("duplicate_match", f"Duplicate match: {match_id}")
+            )
 
-    # --------------------------------------
     # 2. Valid dates
-    # --------------------------------------
 
     schedule["parsed_date"] = pd.to_datetime(
         schedule["date"],
@@ -151,12 +135,11 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
         schedule["parsed_date"].isna()
     ]
 
-    if not invalid_dates.empty:
-
+    for match_id in invalid_dates["match_id"].astype(str):
         errors.append(
-            "Some matches have invalid or missing dates: "
-            + ", ".join(
-                invalid_dates["match_id"].astype(str)
+            make_error(
+                "invalid_date",
+                f"Match {match_id} has an invalid or missing date"
             )
         )
 
@@ -174,52 +157,43 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
         )
     ]
 
-    if not outside_period.empty:
-
+    for match_id in outside_period["match_id"].astype(str):
         errors.append(
-            "Matches outside tournament period: "
-            + ", ".join(
-                outside_period["match_id"].astype(str)
+            make_error(
+                "outside_period",
+                f"Match {match_id} is outside the tournament period"
             )
         )
 
-    # --------------------------------------
     # 3. Valid time slots
-    # --------------------------------------
 
     invalid_times = schedule[
         ~schedule["time"].isin(TIME_SLOTS)
     ]
 
-    if not invalid_times.empty:
-
+    for match_id in invalid_times["match_id"].astype(str):
         errors.append(
-            "Invalid time slots for matches: "
-            + ", ".join(
-                invalid_times["match_id"].astype(str)
+            make_error(
+                "invalid_time_slot",
+                f"Match {match_id} has an invalid time slot"
             )
         )
 
-    # --------------------------------------
     # 4. Valid venues
-    # --------------------------------------
 
     invalid_venues = schedule[
         ~schedule["venue"].isin(VENUES)
     ]
 
-    if not invalid_venues.empty:
-
+    for match_id in invalid_venues["match_id"].astype(str):
         errors.append(
-            "Invalid venues for matches: "
-            + ", ".join(
-                invalid_venues["match_id"].astype(str)
+            make_error(
+                "invalid_venue",
+                f"Match {match_id} has an invalid venue"
             )
         )
 
-    # --------------------------------------
     # 5. Build match start times
-    # --------------------------------------
 
     match_starts = {}
 
@@ -241,9 +215,7 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
         except (ValueError, TypeError):
             continue
 
-    # --------------------------------------
     # 6. Venue conflicts
-    # --------------------------------------
 
     valid_schedule = schedule[
         schedule["parsed_date"].notna()
@@ -262,19 +234,26 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
         )
     ]
 
-    if not venue_conflicts.empty:
 
-        conflict_ids = venue_conflicts[
-            "match_id"
-        ].astype(str).unique().tolist()
+    for (day, time_slot, venue), group in venue_conflicts.groupby(
+        ["match_day", "time", "venue"]
+    ):
 
-        errors.append(
-            f"Venue conflicts detected: {conflict_ids}"
+        slot_match_ids = sorted(
+            group["match_id"].astype(str).unique().tolist()
         )
 
-    # --------------------------------------
+        for match1, match2 in combinations(slot_match_ids, 2):
+
+            errors.append(
+                make_error(
+                    "venue_conflict",
+                    f"Venue conflict: {match1} and {match2} share venue "
+                    f"{venue} on {day.strftime('%Y-%m-%d')} at {time_slot}"
+                )
+            )
+
     # 7. Team conflicts
-    # --------------------------------------
 
     fixture_lookup = {
         str(fixture["match_id"]): fixture
@@ -332,15 +311,16 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
                         (team, match1, match2)
                     )
 
-    if team_conflicts:
-
+    for team, match1, match2 in team_conflicts:
         errors.append(
-            f"Team conflicts detected: {team_conflicts}"
+            make_error(
+                "team_conflict",
+                f"Team conflict: {team} is in both {match1} and {match2} "
+                "at overlapping times"
+            )
         )
 
-    # ======================================
     # 8. Dependencies and 72-hour rest
-    # ======================================
 
     required_rest_hours = MINIMUM_REST_DAYS * 24
 
@@ -368,8 +348,11 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
             if dependency not in expected_matches:
 
                 errors.append(
-                    f"{match_id} has an invalid dependency: "
-                    f"{dependency}."
+                    make_error(
+                        "invalid_dependency",
+                        f"{match_id} has an invalid dependency: "
+                        f"{dependency}."
+                    )
                 )
 
                 continue
@@ -377,8 +360,11 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
             if dependency not in match_starts:
 
                 errors.append(
-                    f"{match_id} depends on {dependency}, "
-                    "which has no valid scheduled date and time."
+                    make_error(
+                        "dependency_not_scheduled",
+                        f"{match_id} depends on {dependency}, "
+                        "which has no valid scheduled date and time."
+                    )
                 )
 
                 continue
@@ -392,8 +378,11 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
             if current_start <= previous_start:
 
                 errors.append(
-                    f"Knockout dependency violation: {match_id} "
-                    f"is scheduled before {dependency}."
+                    make_error(
+                        "dependency_order",
+                        f"Knockout dependency violation: {match_id} "
+                        f"is scheduled before {dependency}."
+                    )
                 )
 
             # Check minimum rest
@@ -405,25 +394,26 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
             if rest_hours < required_rest_hours:
 
                 errors.append(
-                    f"Insufficient rest between {dependency} "
-                    f"and {match_id}: {rest_hours:.1f} hours. "
-                    f"Required: {required_rest_hours} hours."
+                    make_error(
+                        "rest_violation",
+                        f"Insufficient rest between {dependency} "
+                        f"and {match_id}: {rest_hours:.1f} hours. "
+                        f"Required: {required_rest_hours} hours."
+                    )
                 )
 
-    # ======================================
     # 9. DISPLAY RESULTS
-    # ======================================
 
     if verbose:
 
-        print("\n========== SCHEDULE VALIDATION ==========")
+        print("\nSchedule validation")
 
         if errors:
 
             print("Validation result: FAILED")
 
             for i, error in enumerate(errors, start=1):
-                print(f"{i}. {error}")
+                print(f"{i}. {error['message']}")
 
         else:
 
@@ -436,9 +426,7 @@ def validate_schedule(schedule=None, fixtures=None, verbose=True):
     return errors
 
 
-# ==========================================
-# 10. TESTING
-# ==========================================
+# Testing
 
 if __name__ == "__main__":
 

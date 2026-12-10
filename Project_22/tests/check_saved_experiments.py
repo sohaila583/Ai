@@ -1,4 +1,3 @@
-
 import pandas as pd
 from pathlib import Path
 
@@ -25,7 +24,7 @@ def check_experiments():
 
     results = []
 
-    print("\n========== SAVED GA EXPERIMENTS ==========")
+    print("\nSaved ga experiments")
 
     for experiment_name, filename in experiment_files.items():
 
@@ -73,7 +72,7 @@ def check_experiments():
 
         results_df.to_csv(output_path, index=False)
 
-        print("\n========== FINAL COMPARISON ==========")
+        print("\nFinal comparison")
         print(results_df.to_string(index=False))
 
         print("\nComparison saved to:", output_path)

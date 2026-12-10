@@ -1,4 +1,3 @@
-
 from src.genetic_algorithm import run_genetic_algorithm
 
 

@@ -5,12 +5,10 @@ from src.problem_config import FIXTURES_PATH, VENUES, TIME_SLOTS, PROJECT_ROOT
 RESULTS_DIR = PROJECT_ROOT / "results"
 
 def generate_baseline_schedule():
-    """
-    Creates a simple, valid schedule by assigning matches 
-    sequentially to dates, times, and venues.
-    """
+    """Simple valid schedule: fixed dates, times and venues in rotation."""
     fixtures = pd.read_csv(FIXTURES_PATH)
     
+    # fixed dates, same as tests/test_valid_schedule.py
     match_dates = {
         "M1": "2027-06-14", "M2": "2027-06-14", "M3": "2027-06-14", "M4": "2027-06-14",
         "M5": "2027-06-15", "M6": "2027-06-15", "M7": "2027-06-15", "M8": "2027-06-15",
@@ -22,14 +20,15 @@ def generate_baseline_schedule():
 
     schedule = []
     
+    # venues and time slots rotate so no two matches clash
     for i, row in fixtures.iterrows():
         match_id = row["match_id"]
         
         schedule.append({
             "match_id": match_id,
             "date": match_dates[match_id],
-            "time": TIME_SLOTS[i % len(TIME_SLOTS)], 
-            "venue": VENUES[i % len(VENUES)]         
+            "time": TIME_SLOTS[i % len(TIME_SLOTS)],
+            "venue": VENUES[i % len(VENUES)]
         })
 
     return pd.DataFrame(schedule)
@@ -42,6 +41,6 @@ def save_baseline(schedule):
 
 if __name__ == "__main__":
     schedule = generate_baseline_schedule()
-    print("\n========== BASELINE SCHEDULE ==========")
+    print("\nBaseline schedule")
     print(schedule.to_string(index=False))
     save_baseline(schedule)

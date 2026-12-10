@@ -1,11 +1,11 @@
-
 import random
+from copy import deepcopy
 import pandas as pd
 from src.problem_config import FIXTURES_PATH, VENUES, TIME_SLOTS
 from src.validation import validate_schedule
 from src.schedule import get_tournament_dates
 
-# 1. CHROMOSOME REPRESENTATION
+# Chromosome representation
 # We define how a schedule is mapped into a genetic structure (dictionary).
 
 def create_empty_chromosome():
@@ -26,36 +26,101 @@ def chromosome_to_dataframe(chromosome):
             })
     return pd.DataFrame(schedule_list)
 
-# 2. INITIAL POPULATION GENERATION
-# We need to create a starting pool of schedules for the GA to evolve.
 
-def generate_random_chromosome(valid_dates, require_dependencies=False):
-    """
-    Generates a single random schedule (chromosome).
-    """
-    fixtures = pd.read_csv(FIXTURES_PATH).to_dict('records')
-    chromosome = {}
-    
-    # To help satisfy constraints, we can sort by round to assign dates in order
-    # For simplicity, we just randomly assign valid options to each match.
-    for match in fixtures:
-        match_id = str(match["match_id"])
-        chromosome[match_id] = {
-            "date": random.choice(valid_dates),
-            "time": random.choice(TIME_SLOTS),
-            "venue": random.choice(VENUES)
-        }
-        
-    return chromosome
+# Initial population generation
 
-def generate_initial_population(population_size, valid_dates):
-    """Generates a full population of random chromosomes."""
-    population = []
-    for _ in range(population_size):
-        population.append(generate_random_chromosome(valid_dates))
+def generate_mixed_population(population_size, valid_dates):
+    """
+    Creates an initial population containing:
+    1. One valid baseline chromosome.
+    2. Randomly generated chromosomes.
+    """
+
+    baseline = generate_baseline_chromosome()
+
+    population = [deepcopy(baseline)]
+
+    seen = {
+        str(sorted(
+            (mid, details["date"], details["time"], details["venue"])
+            for mid, details in baseline.items()
+        ))
+    }
+
+    attempts = 0
+    max_attempts = population_size * 100
+
+    while len(population) < population_size and attempts < max_attempts:
+
+        chromosome = generate_random_chromosome(baseline)
+
+        signature = str(sorted(
+            (mid, details["date"], details["time"], details["venue"])
+            for mid, details in chromosome.items()
+        ))
+
+        attempts += 1
+
+        if signature in seen:
+            continue
+
+        schedule = chromosome_to_dataframe(chromosome)
+
+        errors = validate_schedule(schedule, verbose=False)
+
+        if not errors:
+            population.append(chromosome)
+            seen.add(signature)
+
+    if len(population) < population_size:
+        raise RuntimeError(
+            f"Could only generate {len(population)} valid individuals "
+            f"out of {population_size}."
+        )
+
     return population
 
-# 3. SCHEDULE REPAIR HELPERS
+
+def generate_random_chromosome(baseline):
+    """
+    Generates a random schedule using baseline dates
+    and randomly assigned time slots and venues.
+    """
+
+    chromosome = deepcopy(baseline)
+
+    matches_by_date = {}
+
+    for match_id, details in chromosome.items():
+
+        date = details["date"]
+
+        matches_by_date.setdefault(date, []).append(match_id)
+
+    available_combinations = [
+        (time, venue)
+        for time in TIME_SLOTS
+        for venue in VENUES
+    ]
+
+    for date, match_ids in matches_by_date.items():
+
+        random_combinations = random.sample(
+            available_combinations,
+            len(match_ids)
+        )
+
+        for match_id, (time, venue) in zip(
+            match_ids, random_combinations
+        ):
+
+            chromosome[match_id]["time"] = time
+            chromosome[match_id]["venue"] = venue
+
+    return chromosome
+
+
+# Schedule repair helpers
 # Random generation will likely break constraints. We need helpers to fix them.
 
 def repair_venue_conflicts(chromosome, valid_dates):
@@ -114,18 +179,16 @@ def repair_dependencies(chromosome, valid_dates):
                     
     return chromosome, repaired
 
-def repair_chromosome(chromosome, valid_dates, max_attempts=10):
+def repair_chromosome(chromosome, valid_dates, max_attempts=30):
     """
-    Runs the repair functions until the chromosome passes validation.
+    Returns a repaired copy that satisfies all hard constraints, including
+    venue conflicts, knockout order and minimum rest.
+    (valid_dates is kept for compatibility.)
     """
-    for _ in range(max_attempts):
-        chromosome, v_repaired = repair_venue_conflicts(chromosome, valid_dates)
-        chromosome, d_repaired = repair_dependencies(chromosome, valid_dates)
-        
-        if not v_repaired and not d_repaired:
-            break # Stop if no more repairs were made
-            
-    return chromosome
+    # Imported here because genetic_algorithm builds on the problem model.
+    from src.genetic_algorithm import default_problem, repair
+
+    return repair(chromosome, default_problem(), attempts=max_attempts)
 
 def generate_baseline_chromosome():
     """
@@ -155,18 +218,4 @@ def generate_baseline_chromosome():
         
     return chromosome
 
-def generate_mixed_population(population_size, valid_dates):
-    """
-    Creates a population that includes 1 perfect baseline schedule 
-    and the rest random schedules. This is a common GA initialization strategy.
-    """
-    population = []
     
-    # 1. Add the perfect baseline
-    population.append(generate_baseline_chromosome())
-    
-    # 2. Fill the rest with random schedules
-    for _ in range(population_size - 1):
-        population.append(generate_random_chromosome(valid_dates))
-        
-    return population

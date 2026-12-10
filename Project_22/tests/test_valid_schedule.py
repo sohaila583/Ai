@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 from src.problem_config import VENUES
@@ -42,11 +41,15 @@ def create_valid_test_schedule():
     return pd.DataFrame(schedule)
 
 
-if __name__ == "__main__":
+def test_valid_schedule():
 
     schedule = create_valid_test_schedule()
+    fixtures = load_fixtures()
 
-    print("\n========== VALID TEST SCHEDULE ==========")
-    print(schedule.to_string(index=False))
+    errors = validate_schedule(
+        schedule,
+        fixtures,
+        verbose=False
+    )
 
-    validate_schedule(schedule)
+    assert len(errors) == 0

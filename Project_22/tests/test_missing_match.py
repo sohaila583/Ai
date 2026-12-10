@@ -1,19 +1,21 @@
+import pandas as pd
 
+from src.problem_config import FIXTURES_PATH
+from src.validation import validate_schedule
 from tests.test_valid_schedule import create_valid_test_schedule
-from src.validation import load_fixtures, validate_schedule
 
 
-if __name__ == "__main__":
+def test_missing_match():
 
     schedule = create_valid_test_schedule()
+    fixtures = pd.read_csv(FIXTURES_PATH)
 
-    # Remove M15 from the schedule
-    schedule = schedule[schedule["match_id"] != "M15"]
+    schedule = schedule[schedule["match_id"] != "M15"].copy()
 
-    print("\n========== MISSING MATCH TEST ==========")
+    errors = validate_schedule(
+        schedule,
+        fixtures,
+        verbose=False
+    )
 
-    print("Total scheduled matches:", len(schedule))
-
-    fixtures = load_fixtures()
-
-    validate_schedule(schedule, fixtures)
+    assert len(errors) > 0

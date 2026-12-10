@@ -1,4 +1,3 @@
-
 from src.representation import (
     generate_random_chromosome, 
     chromosome_to_dataframe, 
@@ -13,17 +12,16 @@ import pandas as pd
 if __name__ == "__main__":
     valid_dates = get_tournament_dates()
     
-    print("--- 1. Testing Baseline Chromosome ---")
+    print("Baseline chromosome")
     baseline_chromo = generate_baseline_chromosome()
     baseline_df = chromosome_to_dataframe(baseline_chromo)
     
-    # This should pass with 0 errors!
     validate_schedule(baseline_df, verbose=True)
     
-    print("\n--- 2. Testing Mixed Population Generation ---")
+    print("\nMixed population")
     population = generate_mixed_population(population_size=10, valid_dates=valid_dates)
-    print(f"Successfully generated a population of {len(population)} chromosomes.")
+    print(f"Generated a population of {len(population)} chromosomes.")
     
-    # Check the first one (should be the perfect baseline)
-    print("\nValidating first chromosome in population:")
+    # the first one is the baseline
+    print("\nFirst chromosome in the population")
     validate_schedule(chromosome_to_dataframe(population[0]), verbose=True)

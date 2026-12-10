@@ -1,16 +1,16 @@
 match_id,date,time,venue
-M1,2027-06-14,15:00,BVB Stadion Dortmund
-M2,2027-06-14,21:00,Olympiastadion Berlin
-M3,2027-06-14,15:00,Cologne Stadium
-M4,2027-06-14,21:00,Leipzig Stadium
-M5,2027-06-15,18:00,Arena AufSchalke
-M6,2027-06-15,18:00,Olympiastadion Berlin
-M7,2027-06-15,15:00,Allianz Arena Munich
-M8,2027-06-15,21:00,Düsseldorf Arena
-M9,2027-06-19,15:00,Allianz Arena Munich
-M10,2027-06-19,21:00,Cologne Stadium
-M11,2027-06-20,21:00,Stuttgart Arena
-M12,2027-06-20,15:00,Frankfurt Arena
-M13,2027-06-24,18:00,Stuttgart Arena
-M14,2027-06-24,18:00,Volksparkstadion Hamburg
-M15,2027-06-29,18:00,Frankfurt Arena
+M1,2027-06-19,18:00,BVB Stadion Dortmund
+M2,2027-06-15,21:00,Olympiastadion Berlin
+M3,2027-06-18,18:00,Cologne Stadium
+M4,2027-06-18,21:00,Frankfurt Arena
+M5,2027-06-17,15:00,Arena AufSchalke
+M6,2027-06-14,15:00,Olympiastadion Berlin
+M7,2027-06-16,21:00,Stuttgart Arena
+M8,2027-06-17,15:00,Düsseldorf Arena
+M9,2027-06-23,15:00,Leipzig Stadium
+M10,2027-06-22,15:00,BVB Stadion Dortmund
+M11,2027-06-21,18:00,Volksparkstadion Hamburg
+M12,2027-06-20,21:00,Stuttgart Arena
+M13,2027-06-26,18:00,Volksparkstadion Hamburg
+M14,2027-06-25,18:00,Allianz Arena Munich
+M15,2027-06-29,21:00,Cologne Stadium
