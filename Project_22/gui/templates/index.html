@@ -2,118 +2,443 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tournament Scheduler: {{ page_title }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOCCER LAB · {{ page_title }}</title>
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
- body{font-family:system-ui,Segoe UI,sans-serif;margin:0;background:#f3f5f8;color:#1c2430}
- header{background:#14365c;color:#fff;padding:16px 24px} h1{margin:0;font-size:21px}
- main{max-width:1150px;margin:auto;padding:16px}
- section{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px #0002}
- h2{font-size:17px;margin:0 0 12px}
- .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
- label{display:block;font-size:13px;font-weight:600}
- input,select,textarea{width:100%;box-sizing:border-box;padding:7px;margin-top:4px;border:1px solid #c5ccd6;border-radius:6px;font:inherit;font-weight:400}
- .wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}
- .check input{width:auto}
- button{background:#1668c7;color:#fff;border:0;border-radius:7px;padding:11px 26px;font-size:15px;cursor:pointer;margin-top:14px}
- table{border-collapse:collapse;width:100%;font-size:13px} th,td{border:1px solid #dde2e9;padding:6px 8px;text-align:left;vertical-align:top}
- th{background:#eef2f7} .scroll{overflow-x:auto} img{max-width:100%}
- .error{background:#fdecec;color:#9b1c1c;border:1px solid #f3b4b4}
- .card{background:#eef5ff;border-radius:8px;padding:10px} .card b{display:block;font-size:20px}
- .match{background:#e8f1fd;border-left:3px solid #1668c7;padding:4px 6px;margin-bottom:4px;border-radius:3px}
- small{color:#5a6577}
- nav{margin-top:10px} nav a{color:#cfe0f5;text-decoration:none;padding:6px 14px;border-radius:6px;margin-right:6px;font-size:14px}
- nav a.active{background:#fff;color:#14365c;font-weight:600}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--bg1:#1a240b;--bg2:#263411;--glow:#6a8416;--panel:rgba(52,66,24,.62);--panel2:rgba(58,73,26,.78);--side:rgba(36,48,15,.92);--line:#4f6022;--ink:#f0f2df;--muted:#bcc79e;
+  --accent:#c8ff00;--on:#172000;--gold:#ffd23f;--teal:#4fd1c5;--red:#ff7b6b;--field:#1b240a;--hero:rgba(72,96,20,.8);--warn:#ffc66e;color-scheme:dark}
+:root[data-theme="light"]{--bg1:#eef3dc;--bg2:#f7f9ec;--glow:#d4eb8a;--panel:rgba(255,255,255,.76);--panel2:rgba(255,255,255,.92);--side:rgba(255,255,255,.85);--line:#c6d29c;--ink:#1c2a0b;--muted:#5d6e3c;
+  --accent:#5c8a00;--on:#fff;--gold:#b88600;--teal:#0a8f85;--red:#c4372a;--field:#fff;--hero:rgba(205,230,140,.75);--warn:#b86b00;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 58% -12%,var(--glow) 0,transparent 42%),linear-gradient(135deg,var(--bg1),var(--bg2));background-attachment:fixed;color:var(--ink);font:14px 'DM Sans',system-ui,sans-serif}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.6;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1050 680' preserveAspectRatio='xMidYMid slice' fill='none' stroke='%23999' stroke-opacity='.4' stroke-width='3'%3E%3Crect x='40' y='40' width='970' height='600'/%3E%3Cpath d='M525 40V640'/%3E%3Ccircle cx='525' cy='340' r='91.5'/%3E%3Crect x='40' y='138' width='165' height='404'/%3E%3Crect x='40' y='238' width='55' height='204'/%3E%3Crect x='845' y='138' width='165' height='404'/%3E%3Crect x='955' y='238' width='55' height='204'/%3E%3C/svg%3E") center/cover no-repeat,
+  repeating-linear-gradient(90deg,rgba(128,170,0,.07) 0 90px,transparent 90px 180px)}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif}
+
+/* layout + sidebar */
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:112px minmax(0,1fr);min-height:100vh}
+main{width:min(1600px,100%);padding:24px clamp(16px,2.2vw,34px) 52px;margin:0 auto}
+.sidebar{position:sticky;top:0;height:100vh;padding:22px 12px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center}
+.brand{display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 0 28px;text-align:center}
+.brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#d7ff20,#91c900);color:#111600;display:grid;place-items:center;font:700 21px 'Space Grotesk';box-shadow:0 0 24px #c8ff0030}
+.brand strong{font:700 9px 'Space Grotesk';letter-spacing:.08em}
+.brand small{display:block;color:var(--muted);font-size:7px;letter-spacing:.08em;margin-top:3px}
+nav{display:grid;gap:9px;width:100%}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:62px;padding:11px 5px;border:1px solid transparent;border-radius:13px;color:var(--muted);font-size:10px;text-align:center;transition:.18s}
+nav a:hover{background:var(--panel);color:var(--ink)}
+nav a.active{background:var(--panel2);border-color:var(--accent);color:var(--accent);box-shadow:0 5px 18px #0004}
+.nav-icon{font-size:20px}
+.theme{margin-top:auto;width:100%;padding:10px 4px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.theme b{font-size:17px}
+
+/* top bar + hero + chips */
+.topline{display:flex;justify-content:space-between;align-items:center;padding:10px 15px;margin:-4px 0 20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.status{display:flex;align-items:center;gap:8px;letter-spacing:0}
+.dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px var(--accent)}
+.hero{position:relative;overflow:hidden;padding:28px 32px;margin-bottom:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(110deg,var(--hero),var(--panel));box-shadow:0 14px 36px #0003}
+.hero:after{content:'⚽';position:absolute;right:5%;top:50%;transform:translateY(-50%) rotate(-18deg);font-size:130px;opacity:.14;pointer-events:none}
+.eyebrow{color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(25px,3vw,36px);font-weight:600;margin:10px 0 6px;letter-spacing:-.04em}
+.hero p{max-width:640px;color:var(--muted);line-height:1.65;margin:0 0 16px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{padding:9px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:98px}
+.chip b{display:block;font:700 24px 'Space Grotesk';color:var(--accent);transition:transform .25s}
+.chip b.bump{transform:scale(1.28)}
+.chip span{font-size:9px;color:var(--muted);letter-spacing:.14em}
+
+/* panels + form */
+.panel{background:var(--panel);backdrop-filter:blur(3px);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 14px 32px #0002}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.panel h2{font-size:16px;font-weight:600;margin:0 0 5px}
+.panel-sub{color:var(--muted);font-size:11px}
+.step{color:var(--accent);font:600 11px 'Space Grotesk';letter-spacing:.1em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+label{display:block;font-size:12px;font-weight:600}
+label small{display:block;color:var(--muted);font-size:10px;font-weight:400;line-height:1.5;margin:4px 0 7px}
+input,select,textarea{width:100%;margin-top:7px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:400 12px 'DM Sans';outline:none;transition:border .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+textarea{resize:vertical;line-height:1.65;min-height:210px}
+input[type=checkbox]{width:auto;accent-color:var(--accent);margin:0 8px 0 0}
+.check{display:flex;align-items:center;align-self:end;min-height:40px}
+.divider{height:1px;background:var(--line);margin:22px 0}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.hint{color:var(--muted);font-size:11px}
+button{border:0;border-radius:11px;background:linear-gradient(135deg,#d7ff26,#a8d900);color:#172000;padding:12px 20px;font:700 12px 'DM Sans';cursor:pointer;box-shadow:0 5px 18px #b8e90020;transition:.18s}
+button:hover{transform:translateY(-1px);box-shadow:0 8px 22px #b8e90040}
+:root[data-theme="light"] button:not(.theme){background:linear-gradient(135deg,#7bb300,#5c8a00);color:#fff}
+.error{background:#321b16;border:1px solid #70402d;color:#ffc1a9}
+:root[data-theme="light"] .error{background:#fde8e3;color:#7a2a1c}
+
+/* tooltips */
+.tip{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:6px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font-size:9px;font-weight:700;cursor:help;position:relative;vertical-align:middle}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:150%;transform:translateX(-50%);width:210px;padding:9px 11px;border-radius:9px;background:#0c1204;color:#eef3d8;font:400 11px/1.55 'DM Sans';text-align:left;opacity:0;pointer-events:none;transition:.15s;z-index:30;box-shadow:0 8px 20px #0006}
+.tip:hover::after,.tip:focus::after{opacity:1}
+
+/* empty state */
+.empty{text-align:center;padding:34px 20px}
+.empty svg{width:min(300px,80%);height:auto;stroke:var(--accent);fill:none;stroke-width:3;opacity:.7;animation:float 3.5s ease-in-out infinite}
+.empty h2{margin-top:12px}
+@keyframes float{50%{transform:translateY(-6px)}}
+
+/* scoreboard + metrics */
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:16px;padding:24px;margin-bottom:18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(110deg,var(--hero),var(--panel))}
+.scoreboard .tag{color:var(--muted);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+.scoreboard .big{font:700 48px 'Space Grotesk';line-height:1.1;margin-top:4px}
+.scoreboard .big.win{color:var(--accent)}
+.scoreboard .mid{color:var(--gold);font:700 22px 'Space Grotesk'}
+.scoreboard .mid small{display:block;margin-top:3px;color:var(--muted);font-size:9px;letter-spacing:.15em}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.metric{padding:16px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:10px;line-height:1.5}
+.metric b{display:block;margin-top:7px;font:600 20px 'Space Grotesk';overflow-wrap:anywhere}
+.metric b.good{color:var(--accent)}.metric b.warn{color:var(--warn)}
+.metric small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.result-note{padding:11px 13px;margin:12px 0 18px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;font-size:11px}
+
+/* tables + bars */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:620px;font-size:12px}
+th{position:sticky;top:0;z-index:1;padding:13px 14px;background:var(--panel2);color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.5;text-align:left}
+tbody tr:nth-child(even) td{background:#ffffff05}
+tr:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+tr:last-child td{border-bottom:0}
+.cell{display:flex;align-items:center;gap:10px;min-width:150px}
+.cell b{min-width:50px;font-variant-numeric:tabular-nums}
+.track{flex:1;height:7px;border-radius:5px;background:color-mix(in srgb,var(--muted) 25%,transparent);overflow:hidden}
+.fill{height:100%;width:var(--w);border-radius:5px;background:var(--muted);animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+.fill.best{background:var(--accent)}
+@keyframes grow{from{width:0}}
+.versus{display:inline-block;margin:0 7px;padding:2px 6px;border-radius:5px;background:var(--panel2);color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.06em}
+.download{display:inline-flex;align-items:center;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--accent);font-weight:700;font-size:11px}
+
+/* chart (dark/light versions) */
+img.chart{width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.p-light{display:none}
+:root[data-theme="light"] .p-dark{display:none}
+:root[data-theme="light"] .p-light{display:block}
+
+/* crests */
+.crest{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);color:#fff;font:700 11px 'Space Grotesk';text-shadow:0 1px 2px #0008;box-shadow:0 3px 8px #0005}
+.crest.sm{width:22px;height:22px;font-size:8.5px;margin-right:7px}
+
+/* bracket */
+.bracket{display:flex;align-items:stretch;gap:34px;overflow-x:auto;padding:6px 4px 12px}
+.b-col{--c:var(--teal);display:flex;flex-direction:column;min-width:215px}
+.b-col.sf{--c:var(--accent)}.b-col.fin{--c:var(--gold)}
+.b-title{margin-bottom:8px;color:var(--c);font:700 10px 'Space Grotesk';letter-spacing:.16em;text-align:center;text-transform:uppercase}
+.b-list{display:flex;flex-direction:column;justify-content:space-around;flex:1}
+.b-match{position:relative;margin:7px 0;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:11px;animation:pop .5s both;transition:transform .2s,box-shadow .2s}
+.b-match:hover{transform:scale(1.04);box-shadow:0 0 18px color-mix(in srgb,var(--c) 40%,transparent)}
+.b-team{display:flex;align-items:center;padding:4px 0;font-size:12px;font-weight:600;white-space:nowrap}
+.b-team+.b-team{border-top:1px dashed var(--line)}
+.b-match small{display:block;margin-top:5px;color:var(--muted);font-size:9px}
+.b-col:not(:last-child) .b-match::after,.b-col:not(:first-child) .b-match::before{content:'';position:absolute;top:50%;width:17px;height:2px;background:var(--c);opacity:.6}
+.b-col:not(:last-child) .b-match::after{left:100%}
+.b-col:not(:first-child) .b-match::before{right:100%}
+.b-col.fin .b-match{animation:pop .5s both,glow 2.6s 1s infinite}
+
+/* calendar: cards + grid */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.seg button{border-radius:0;background:transparent;color:var(--muted);box-shadow:none;padding:8px 18px}
+:root[data-theme="light"] .seg button:not(.on){background:transparent;color:var(--muted)}
+.seg button.on,:root[data-theme="light"] .seg button.on{background:var(--accent);color:var(--on)}
+.day{margin-bottom:16px}
+.day h3{margin:0 0 8px;font-size:12px;color:var(--accent);letter-spacing:.1em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{--c:var(--teal);padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;animation:rise .5s both;transition:transform .2s,box-shadow .2s}
+.card.sf{--c:var(--accent)}.card.fin{--c:var(--gold)}
+.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.21s}.card:nth-child(5){animation-delay:.28s}.card:nth-child(n+6){animation-delay:.35s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0005}
+.card-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;border:1px solid var(--c);color:var(--c);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0 8px}
+.team{display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:600;font-size:12px;text-align:center}
+.card:hover .crest{transform:scale(1.1) rotate(-6deg)}
+.crest{transition:transform .25s}
+.ko{text-align:center}.ko b{font:700 18px 'Space Grotesk'}
+.venue{font-size:11px;color:var(--muted);border-top:1px dashed var(--line);padding-top:7px}
+.match{margin:3px 0;padding:8px 10px;background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;line-height:1.7}
+.match b{font-size:11px}.match small{display:block;color:var(--muted);font-size:9px}
+
+/* collapsible schedule */
+.fold summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);font-size:12px;font-weight:700;transition:.18s}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:'＋';color:var(--accent);font-size:16px}
+.fold[open] summary::after{content:'－'}
+
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:none}}
+@keyframes glow{50%{box-shadow:0 0 24px color-mix(in srgb,var(--gold) 45%,transparent)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.topline,.hero,.panel{animation:rise .55s ease both}
+main>section:nth-of-type(2){animation-delay:.06s}main>section:nth-of-type(3){animation-delay:.12s}main>section:nth-of-type(4){animation-delay:.18s}main>section:nth-of-type(n+5){animation-delay:.24s}
+.spin{display:inline-block;width:11px;height:11px;margin-right:7px;border:2px solid #17200066;border-top-color:#172000;border-radius:50%;vertical-align:-1px;animation:spin .7s linear infinite}
+
+/* sticky run bar (phones) */
+.runbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--side);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.runbar button{width:100%;padding:14px}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:850px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:relative;height:auto;flex-direction:row;align-items:stretch;justify-content:space-between;gap:10px;padding:12px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{flex-direction:row;text-align:left;padding:0}.brand-mark{width:38px;height:38px}.brand small{display:none}
+  nav{display:flex;width:auto;overflow-x:auto}nav a{min-width:56px;min-height:52px}
+  .theme{margin:0;width:auto;min-width:54px}
+  main{padding-top:16px}
+}
+@media(max-width:700px){.runbar{display:block}main{padding-bottom:100px}.actions button{display:none}.actions{border:0;padding:0;margin:0}}
+@media(max-width:600px){
+  .wide{grid-template-columns:1fr}.hero{padding:23px}.hero:after{font-size:88px;right:-8%}.panel{padding:15px}
+  .topline{gap:8px;flex-wrap:wrap;font-size:9px}.scoreboard{grid-template-columns:1fr}.scoreboard .big{font-size:36px}
+}
 </style>
 </head>
 <body>
-<header><h1>Sports Tournament Scheduler: {{ page_title }}</h1>
- <nav>{% for key, page in pages.items() %}<a href="{{ '/' if key == 'ga' else '/' ~ key }}" class="{{ 'active' if key == algorithm }}">{{ page[0] }}</a>{% endfor %}</nav>
-</header>
+{% set tips = {
+ 'population_size':'How many candidate schedules exist in each generation. Bigger = more variety but slower.',
+ 'max_generations':'Maximum number of evolution rounds before the run stops.',
+ 'crossover_rate':'Chance that two parent schedules are mixed to make a child (0 to 1).',
+ 'mutation_rate':'Chance that a match slot is randomly changed. Higher = more exploration, lower = more stability.',
+ 'elitism_count':'How many of the best schedules are copied unchanged to the next generation, so progress is never lost.',
+ 'tournament_size':'How many random schedules compete when picking a parent. Larger = stronger selection pressure.',
+ 'patience':'Stop early if the best result has not improved for this many generations.',
+ 'seed':'Same seed gives the same result every time. Leave empty for a random run.',
+ 'local_search_rate':'Share of children that get improved by local search after crossover and mutation (0 to 1).',
+ 'local_search_iterations':'How many improvement steps local search tries on each selected child.'
+} %}
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">T</div><div><strong>SOCCER LAB</strong><small>TOURNAMENT MANAGER</small></div></div>
+  <nav>
+    {% for key, page in pages.items() %}
+    <a href="{{ '/' if key == 'ga' else '/' ~ key }}" class="{{ 'active' if key == algorithm }}">
+      <span class="nav-icon">{{ '◫' if key == 'ga' else '⌁' if key == 'ma' else '⇄' }}</span>{{ page[0] }}
+    </a>
+    {% endfor %}
+  </nav>
+  <button class="theme" id="theme" type="button" title="Switch light / dark"><b>◐</b>Theme</button>
+</aside>
 <main>
-{% if error %}<section class="error">{{ error }}</section>{% endif %}
-<form method="post" onsubmit="document.getElementById('run').textContent='Running...'">
-<section>
- <h2>1. Tournament data</h2>
- <div class="wide">
-  <label>Teams in bracket order (line 1 plays line 2, ...)<br><small>Format: Team, Preferred venue (optional). 4, 8, 16 or 32 teams.</small>
-   <textarea name="teams" rows="16">{{ form.teams }}</textarea></label>
-  <label>Venues (one per line)<br><small>Preferred venues must appear here.</small>
-   <textarea name="venues" rows="16">{{ form.venues }}</textarea></label>
- </div>
- <div class="grid">
-  <label>Kick-off times<input name="time_slots" value="{{ form.time_slots }}"></label>
-  <label>Start date<input type="date" name="start_date" value="{{ form.start_date }}" required></label>
-  <label>Number of days<input name="number_of_days" value="{{ form.number_of_days }}"></label>
-  <label>Minimum rest (days)<input name="min_rest_days" value="{{ form.min_rest_days }}"></label>
-  <label>Match duration (hours)<input name="match_duration" value="{{ form.match_duration }}"></label>
- </div>
-</section>
-<section>
- <h2>2. {{ 'Genetic Algorithm parameters' if algorithm == 'ga' else 'Genetic Algorithm parameters (the population evolves with these)' }}</h2>
- <div class="grid">
-  {% for key, text in [('population_size','Population size'),('max_generations','Max generations'),('crossover_rate','Crossover rate (0-1)'),('mutation_rate','Mutation rate (0-1)'),('elitism_count','Elitism count'),('tournament_size','Tournament size'),('patience','Stop after N generations without improvement'),('seed','Random seed (empty = random)')] %}
-  <label>{{ text }}<input name="{{ key }}" value="{{ form[key] }}"></label>
-  {% endfor %}
-  <label>Selection<select name="selection">{% for v in ['tournament','roulette'] %}<option {{ 'selected' if form.selection==v }}>{{ v }}</option>{% endfor %}</select></label>
-  <label>Crossover<select name="crossover_method">{% for v in methods %}<option {{ 'selected' if form.crossover_method==v }}>{{ v }}</option>{% endfor %}</select></label>
-  <label class="check"><input type="checkbox" name="include_baseline" {{ 'checked' if form.include_baseline }}> Put the baseline in the first population</label>
- </div>
- {% if algorithm in ('ma', 'compare') %}
- <h2 style="margin-top:16px">Memetic Algorithm parameters (local search)</h2>
- <div class="grid">
-  <label>Local search rate (0-1)<input name="local_search_rate" value="{{ form.local_search_rate }}"></label>
-  <label>Local search steps<input name="local_search_iterations" value="{{ form.local_search_iterations }}"></label>
-  <label>Neighborhood<select name="neighborhood">{% for v in neighborhoods %}<option {{ 'selected' if form.neighborhood==v }}>{{ v }}</option>{% endfor %}</select></label>
-  <label>Strategy<select name="strategy">{% for v in strategies %}<option {{ 'selected' if form.strategy==v }}>{{ v }}</option>{% endfor %}</select></label>
- </div>
- {% if algorithm == 'compare' %}<div class="grid" style="margin-top:12px"><label>Number of runs per algorithm (1-30)<input name="runs" value="{{ form.runs }}"></label></div>
- <small>Run i of GA and run i of MA start from the same initial population (same seed). More runs take longer.</small><br>{% endif %}
- {% endif %}
- <button id="run">{{ button_text }}</button>
-</section>
-</form>
-{% if out %}
-<section id="results">
- <h2>3. Results</h2>
- {% if out.seed_used is not none %}<p><small>{{ 'First seed' if out.count > 1 else 'Random seed' }}: {{ out.seed_used }}{% if out.count > 1 %}, runs: {{ out.count }}. Cards, quality table, plot and schedules show the best run of each.{% endif %}</small></p>{% endif %}
- <div class="grid">
-  {% for run in out.runs %}
-  <div class="card">{{ run.name }} schedule<b>{{ 'Valid' if run.result.valid else 'Invalid' }}</b></div>
-  <div class="card">{{ run.name }} total penalty<b>{{ '%.2f'|format(run.result.total_penalty) }}</b></div>
-  <div class="card">{{ run.name }} improvement over baseline<b>{{ '%.1f'|format(run.improvement) }}%</b></div>
-  <div class="card">{{ run.name }} running time<b>{{ '%.2f'|format(run.info.runtime_seconds) }} s</b></div>
-  <div class="card">{{ run.name }} best found at generation<b>{{ run.info.best_generation }} / {{ run.info.generations }}</b></div>
-  <div class="card">{{ run.name }} schedules evaluated<b>{{ run.info.total_evaluations }}</b></div>
-  {% endfor %}
- </div>
- {% set ma = out.runs | selectattr('name', 'equalto', 'MA') | list %}
- {% if ma %}<p><small>Local search: ran on {{ ma[0].info.ls_applied }} of {{ ma[0].info.ls_calls }} children and improved {{ ma[0].info.ls_improved }} of them.</small></p>{% endif %}
- <h2 style="margin-top:16px">{{ out.title }}</h2>
- <div class="scroll"><table><tr><th>Metric</th><th>Baseline</th>{% for n in out.names %}<th>{{ n }}</th>{% endfor %}</tr>
- {% for name, base, values in out.metrics %}<tr><td>{{ name }}</td><td>{{ '%.6f'|format(base) if name=='Fitness' else '%.2f'|format(base) }}</td>{% for v in values %}<td>{{ '%.6f'|format(v) if name=='Fitness' else '%.2f'|format(v) }}</td>{% endfor %}</tr>{% endfor %}
- </table></div>
- {% if out.efficiency %}
- <h2 style="margin-top:16px">Efficiency over {{ out.count }} run(s)</h2>
- <div class="scroll"><table><tr><th>Metric</th>{% for n in out.names %}<th>{{ n }}</th>{% endfor %}</tr>
- {% for label, values in out.efficiency %}<tr><td>{{ label }}</td>{% for v in values %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}
- </table></div>
- <ul>{% for line in out.verdict %}<li><b>{{ line }}</b></li>{% endfor %}</ul>
- <small>The baseline is built directly without a search, so it has no generations or evolution.</small>
- {% endif %}
-</section>
-<section><h2>Evolution</h2><img alt="Convergence plot" src="data:image/png;base64,{{ out.plot }}"></section>
-{% for sched in out.schedules %}
-<section><h2>Calendar ({{ sched.name }} schedule)</h2><div class="scroll"><table><tr><th>Date</th>{% for s in out.slots %}<th>{{ s }}</th>{% endfor %}</tr>
- {% for d in out.dates %}<tr><th>{{ d }}</th>{% for s in out.slots %}<td>{% for m in sched.calendar.get(d, {}).get(s, []) %}<div class="match"><b>{{ m.match_id }}</b> {{ m.team1 }} vs {{ m.team2 }}<br><small>{{ m.venue }}</small></div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}
-</table></div></section>
-<section><h2>Schedule table ({{ sched.name }})</h2><p><a href="/schedule_{{ sched.name|lower }}.csv">Download CSV</a></p><div class="scroll"><table>
- <tr><th>Match</th><th>Round</th><th>Teams</th><th>Date</th><th>Time</th><th>Venue</th></tr>
- {% for m in sched.rows %}<tr><td>{{ m.match_id }}</td><td>{{ m.round }}</td><td>{{ m.team1 }} vs {{ m.team2 }}</td><td>{{ m.date }}</td><td>{{ m.time }}</td><td>{{ m.venue }}</td></tr>{% endfor %}
-</table></div></section>
-{% endfor %}
-<script>document.getElementById('results').scrollIntoView()</script>
-{% endif %}
+  <div class="topline"><span>Sports scheduling · Matchday Optimizer</span><span class="status"><i class="dot"></i> Optimization workspace</span></div>
+  <section class="hero">
+    <div class="eyebrow">Tournament operations / 2026</div>
+    <h1>{{ page_title }}</h1>
+    <p>Configure the tournament, choose an optimization approach, and review the schedule produced by the algorithm.</p>
+    <div class="chips">
+      <div class="chip"><b id="cTeams">0</b><span>TEAMS</span></div>
+      <div class="chip"><b id="cMatches">0</b><span>MATCHES</span></div>
+      <div class="chip"><b id="cVenues">0</b><span>VENUES</span></div>
+      <div class="chip"><b id="cDays">0</b><span>DAYS</span></div>
+    </div>
+  </section>
+
+  {% if error %}<section class="panel error">{{ error }}</section>{% endif %}
+  <form method="post" id="runform" onsubmit="document.querySelectorAll('#run,#run2').forEach(function(b){b.innerHTML='<span class=&quot;spin&quot;></span>Working…'})">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Tournament setup</h2><div class="panel-sub">Teams, venues, dates and match availability</div></div><span class="step">01 / INPUT</span></div>
+      <div class="wide">
+        <label>Teams in bracket order<small>One team per line · Format: Team, Preferred venue (optional). 4, 8, 16 or 32 teams.</small>
+          <textarea name="teams" rows="12">{{ form.teams }}</textarea></label>
+        <label>Available venues<small>One venue per line. Preferred venues must appear in this list.</small>
+          <textarea name="venues" rows="12">{{ form.venues }}</textarea></label>
+      </div>
+      <div class="grid">
+        <label>Kick-off times<input name="time_slots" value="{{ form.time_slots }}"></label>
+        <label>Start date<input type="date" name="start_date" value="{{ form.start_date }}" required></label>
+        <label>Number of days<input name="number_of_days" value="{{ form.number_of_days }}"></label>
+        <label>Minimum rest (days)<input name="min_rest_days" value="{{ form.min_rest_days }}"></label>
+        <label>Match duration (hours)<input name="match_duration" value="{{ form.match_duration }}"></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><div><h2>Algorithm configuration</h2><div class="panel-sub">Control the evolutionary search process</div></div><span class="step">02 / SETTINGS</span></div>
+      <div class="grid">
+        {% for key, text in [('population_size','Population size'),('max_generations','Max generations'),('crossover_rate','Crossover rate (0–1)'),('mutation_rate','Mutation rate (0–1)'),('elitism_count','Elitism count'),('tournament_size','Tournament size'),('patience','Stop after N generations without improvement'),('seed','Random seed (empty = random)')] %}
+        <label>{{ text }}<span class="tip" tabindex="0" data-tip="{{ tips[key] }}">?</span><input name="{{ key }}" value="{{ form[key] }}"></label>
+        {% endfor %}
+        <label>Selection<span class="tip" tabindex="0" data-tip="How parents are chosen: tournament picks the best of a small random group, roulette picks in proportion to fitness.">?</span><select name="selection">{% for v in ['tournament','roulette'] %}<option {{ 'selected' if form.selection==v }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>Crossover<span class="tip" tabindex="0" data-tip="The recipe used to combine two parent schedules into a child.">?</span><select name="crossover_method">{% for v in methods %}<option {{ 'selected' if form.crossover_method==v }}>{{ v }}</option>{% endfor %}</select></label>
+        <label class="check"><input type="checkbox" name="include_baseline" {{ 'checked' if form.include_baseline }}> Include baseline in initial population <span class="tip" tabindex="0" data-tip="Adds the default baseline schedule to the first generation as a starting point.">?</span></label>
+      </div>
+      {% if algorithm in ('ma', 'compare') %}
+      <div class="divider"></div>
+      <div class="panel-head"><div><h2>Local search controls</h2><div class="panel-sub">Memetic stage · Improve selected offspring after crossover and mutation</div></div><span class="step">MA / LOCAL</span></div>
+      <div class="grid">
+        {% for key, text in [('local_search_rate','Local search rate (0–1)'),('local_search_iterations','Local search steps')] %}
+        <label>{{ text }}<span class="tip" tabindex="0" data-tip="{{ tips[key] }}">?</span><input name="{{ key }}" value="{{ form[key] }}"></label>
+        {% endfor %}
+        <label>Neighborhood<span class="tip" tabindex="0" data-tip="The kind of small change local search tries: moving a match, swapping two, and so on.">?</span><select name="neighborhood">{% for v in neighborhoods %}<option {{ 'selected' if form.neighborhood==v }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>Search strategy<span class="tip" tabindex="0" data-tip="First accepts the first improving move it finds. Best checks all moves and takes the best one.">?</span><select name="strategy">{% for v in strategies %}<option {{ 'selected' if form.strategy==v }}>{{ v }}</option>{% endfor %}</select></label>
+      </div>
+      {% if algorithm == 'compare' %}<div class="result-note">GA and MA start from the same initial population when the same seed is used.</div>{% endif %}
+      {% endif %}
+      <div class="actions"><span class="hint">Check your settings before starting the optimization run.</span><button id="run" type="submit">{{ button_text }} &nbsp; →</button></div>
+    </section>
+  </form>
+
+  {% if not out %}
+  <section class="panel empty">
+    <svg viewBox="0 0 300 190"><rect x="5" y="5" width="290" height="180"/><path d="M150 5V185"/><circle cx="150" cy="95" r="28"/><rect x="5" y="52" width="48" height="86"/><rect x="247" y="52" width="48" height="86"/><circle cx="150" cy="95" r="3"/></svg>
+    <h2>No schedule yet</h2>
+    <div class="panel-sub">Run the algorithm to see the schedule, bracket and quality charts here.</div>
+  </section>
+  {% endif %}
+
+  {% if out %}
+  {% set ns = namespace(rounds=[]) %}
+  {% for m in out.rows %}{% if m.round not in ns.rounds %}{% set ns.rounds = ns.rounds + [m.round] %}{% endif %}{% endfor %}
+  {% macro fm(name, v) %}{{ '%.6f'|format(v) if name=='Fitness' else '%.2f'|format(v) }}{% endmacro %}
+  {% macro rc(r) %}{{ 'fin' if ns.rounds.index(r) == ns.rounds|length - 1 else 'qf' if ns.rounds.index(r) == 0 else 'sf' }}{% endmacro %}
+
+  <section class="panel" id="results">
+    <div class="panel-head"><div><h2>Run summary</h2><div class="panel-sub">Performance and solution quality</div></div><span class="step">03 / RESULTS</span></div>
+    {% set top = out.shown %}
+    <div class="scoreboard">
+      <div><div class="tag">Baseline</div><div class="big" data-count="{{ '%.1f'|format(out.baseline.total_penalty) }}">{{ '%.1f'|format(out.baseline.total_penalty) }}</div></div>
+      <div class="mid"><span data-count="{{ '%.1f'|format(top.improvement) }}" data-suffix="%">{{ '%.1f'|format(top.improvement) }}%</span><small>IMPROVEMENT</small></div>
+      <div><div class="tag">{{ top.name }}</div><div class="big {{ 'win' if top.result.total_penalty <= out.baseline.total_penalty }}" data-count="{{ '%.1f'|format(top.result.total_penalty) }}">{{ '%.1f'|format(top.result.total_penalty) }}</div></div>
+    </div>
+    {% if out.seed_used is not none %}<div class="result-note">Random seed used: {{ out.seed_used }}</div>{% endif %}
+    <div class="metrics">
+      {% for run in out.runs %}
+      <div class="metric"><span>{{ run.name }} · Schedule status</span><b class="{{ 'good' if run.result.valid else 'warn' }}">{{ 'Valid' if run.result.valid else 'Invalid' }}</b><small>Constraint check</small></div>
+      <div class="metric"><span>{{ run.name }} · Total penalty</span><b>{{ '%.2f'|format(run.result.total_penalty) }}</b><small>Lower is better</small></div>
+      <div class="metric"><span>{{ run.name }} · Improvement</span><b class="good">{{ '%.1f'|format(run.improvement) }}%</b><small>Compared with baseline</small></div>
+      <div class="metric"><span>{{ run.name }} · Runtime</span><b>{{ '%.2f'|format(run.info.runtime_seconds) }}s</b><small>Execution time</small></div>
+      <div class="metric"><span>{{ run.name }} · Best generation</span><b>{{ run.info.best_generation }} / {{ run.info.generations }}</b><small>When best solution appeared</small></div>
+      <div class="metric"><span>{{ run.name }} · Evaluations</span><b>{{ run.info.total_evaluations }}</b><small>Schedules evaluated</small></div>
+      {% endfor %}
+    </div>
+    {% set ma = out.runs | selectattr('name', 'equalto', 'MA') | list %}
+    {% if ma %}<div class="result-note">Local search was applied to {{ ma[0].info.ls_applied }} of {{ ma[0].info.ls_calls }} eligible children, and improved {{ ma[0].info.ls_improved }} of them.</div>{% endif %}
+    <h2 style="margin:22px 0 12px">{{ out.title }}</h2>
+    <div class="table-wrap"><table><tr><th>Metric</th><th>Baseline</th>{% for n in out.names %}<th>{{ n }}</th>{% endfor %}</tr>
+      {% for name, base, values in out.metrics %}
+      {% set mx = ([base] + values)|max %}{% set mx = mx if mx else 1 %}
+      {% set best = values|max if name == 'Fitness' else values|min %}
+      <tr><td>{{ name }}</td>
+        <td><div class="cell"><b>{{ fm(name, base) }}</b><div class="track"><div class="fill" style="--w:{{ '%.1f'|format(base / mx * 100) }}%"></div></div></div></td>
+        {% for v in values %}
+        <td><div class="cell"><b>{{ fm(name, v) }}</b><div class="track"><div class="fill {{ 'best' if v == best and (v >= base if name == 'Fitness' else v <= base) }}" style="--w:{{ '%.1f'|format(v / mx * 100) }}%"></div></div></div></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table></div>
+  </section>
+
+  <section class="panel"><div class="panel-head"><div><h2>Convergence history</h2><div class="panel-sub">How the best and average penalty changed across generations</div></div><span class="step">ANALYTICS</span></div>
+    {% if out.plot is string %}
+      <img class="chart" alt="Convergence plot" src="data:image/png;base64,{{ out.plot }}">
+    {% else %}
+      <img class="chart p-dark" alt="Convergence plot" src="data:image/png;base64,{{ out.plot.dark }}">
+      <img class="chart p-light" alt="Convergence plot" src="data:image/png;base64,{{ out.plot.light }}">
+    {% endif %}
+  </section>
+
+  <section class="panel"><div class="panel-head"><div><h2>Knockout bracket</h2><div class="panel-sub">{{ out.shown.name }} · Colour-coded by round, ending in the final</div></div><span class="step">BRACKET</span></div>
+    <div class="bracket">
+      {% for r in ns.rounds %}
+      <div class="b-col {{ 'fin' if loop.last else 'sf' if not loop.first else '' }}"><div class="b-title">{{ r }}</div>
+        <div class="b-list">
+          {% for m in out.rows if m.round == r %}
+          <div class="b-match" style="animation-delay:{{ (loop.index0 + loop.length * (ns.rounds.index(r))) * 0.05 }}s">
+            <div class="b-team"><span class="crest sm" data-team="{{ m.team1 }}"></span>{{ m.team1 }}</div>
+            <div class="b-team"><span class="crest sm" data-team="{{ m.team2 }}"></span>{{ m.team2 }}</div>
+            <small>{{ m.date }} · {{ m.time }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel"><div class="panel-head"><div><h2>Fixture calendar</h2><div class="panel-sub">{{ out.shown.name }} · Matches arranged by date and kick-off time</div></div><span class="step">SCHEDULE</span></div>
+    <div class="seg"><button type="button" class="on" data-v="cards">Cards</button><button type="button" data-v="grid">Grid</button></div>
+    <div id="vCards">
+      {% for d in out.dates %}{% if out.calendar.get(d) %}
+      <div class="day"><h3>{{ d }}</h3><div class="cards">
+        {% for s in out.slots %}{% for m in out.calendar[d].get(s, []) %}
+        <div class="card {{ rc(m.round) }}">
+          <div class="card-top"><span class="pill">{{ m.round }}</span><span>#{{ m.match_id }}</span></div>
+          <div class="row">
+            <div class="team"><span class="crest" data-team="{{ m.team1 }}"></span>{{ m.team1 }}</div>
+            <div class="ko"><b>{{ s }}</b></div>
+            <div class="team"><span class="crest" data-team="{{ m.team2 }}"></span>{{ m.team2 }}</div>
+          </div>
+          <div class="venue">🏟 {{ m.venue }}</div>
+        </div>
+        {% endfor %}{% endfor %}
+      </div></div>
+      {% endif %}{% endfor %}
+    </div>
+    <div id="vGrid" style="display:none"><div class="table-wrap"><table><tr><th>Date</th>{% for s in out.slots %}<th>{{ s }}</th>{% endfor %}</tr>
+      {% for d in out.dates %}<tr><th>{{ d }}</th>{% for s in out.slots %}<td>{% for m in out.calendar.get(d, {}).get(s, []) %}<div class="match"><b>{{ m.match_id }}</b> · <span class="crest sm" data-team="{{ m.team1 }}"></span>{{ m.team1 }} <span class="versus">VS</span> <span class="crest sm" data-team="{{ m.team2 }}"></span>{{ m.team2 }}<small>{{ m.venue }}</small></div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}
+    </table></div></div>
+  </section>
+
+  <section class="panel"><div class="panel-head"><div><h2>Full schedule</h2><div class="panel-sub">Detailed match list for the selected solution</div></div><a class="download" href="/schedule.csv">↓ &nbsp; Download CSV</a></div>
+    <details class="fold"><summary>Show all {{ out.rows|length }} matches</summary>
+    <div class="table-wrap"><table><tr><th>Match</th><th>Round</th><th>Teams</th><th>Date</th><th>Time</th><th>Venue</th></tr>
+      {% for m in out.rows %}<tr><td>{{ m.match_id }}</td><td>{{ m.round }}</td><td><span class="crest sm" data-team="{{ m.team1 }}"></span><strong>{{ m.team1 }}</strong> <span class="versus">VS</span> <span class="crest sm" data-team="{{ m.team2 }}"></span><strong>{{ m.team2 }}</strong></td><td>{{ m.date }}</td><td>{{ m.time }}</td><td>{{ m.venue }}</td></tr>{% endfor %}
+    </table></div>
+    </details>
+  </section>
+  <script>document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'})</script>
+  {% endif %}
 </main>
+</div>
+<div class="runbar"><button id="run2" type="submit" form="runform">{{ button_text }} &nbsp; →</button></div>
+
+<script>
+(function(){
+  var q=function(s){return document.querySelector(s)};
+  /* crests */
+  document.querySelectorAll('.crest').forEach(function(el){
+    var n=(el.dataset.team||'').trim();
+    if(!n||/^winner/i.test(n)){el.textContent='?';el.style.background='#3a4220';return;}
+    var w=n.split(/\s+/),t=(w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase(),h=0;
+    for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;
+    el.textContent=t;el.style.background='linear-gradient(145deg,hsl('+h+',65%,46%),hsl('+((h+40)%360)+',65%,28%))';
+  });
+  /* live chips */
+  function lines(v){return v.split('\n').filter(function(x){return x.trim()}).length}
+  function chips(){
+    var t=lines(q('[name=teams]').value);
+    var vals={cTeams:t,cMatches:Math.max(t-1,0),cVenues:lines(q('[name=venues]').value),cDays:q('[name=number_of_days]').value||0};
+    for(var id in vals){var e=document.getElementById(id);if(e.textContent!=vals[id]){e.textContent=vals[id];e.classList.add('bump');(function(x){setTimeout(function(){x.classList.remove('bump')},250)})(e);}}
+  }
+  ['teams','venues','number_of_days'].forEach(function(n){q('[name='+n+']').addEventListener('input',chips)});
+  chips();
+  /* theme */
+  document.getElementById('theme').onclick=function(){
+    var r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';
+    r.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}
+  };
+  /* calendar toggle */
+  document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){
+    document.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('on',x===b)});
+    var c=document.getElementById('vCards'),g=document.getElementById('vGrid');
+    if(c&&g){c.style.display=b.dataset.v==='cards'?'':'none';g.style.display=b.dataset.v==='grid'?'':'none';}
+  }});
+  /* count-up */
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  document.querySelectorAll('[data-count]').forEach(function(el){
+    var to=parseFloat(el.dataset.count),s=el.dataset.suffix||'',t0=performance.now();
+    if(isNaN(to))return;
+    (function f(n){var k=Math.min((n-t0)/1000,1);el.textContent=(to*(1-Math.pow(1-k,3))).toFixed(1)+s;if(k<1)requestAnimationFrame(f)})(t0);
+  });
+})();
+</script>
 </body>
 </html>

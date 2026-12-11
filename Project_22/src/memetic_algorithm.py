@@ -1,4 +1,39 @@
+"""
+Memetic Algorithm (MA) for knockout tournament scheduling  
 
+MA = Genetic Algorithm + local search ("individual learning").
+
+  GA loop (Person 4) : evaluate -> elitism -> selection -> crossover -> mutation
+  MA addition        : every child is, with probability LOCAL_SEARCH_RATE,
+                       improved by a hill-climbing local search BEFORE it
+                       joins the next generation (Lamarckian learning: the
+                       improved schedule replaces the child).
+
+The GA is not modified. It already offers a hook,
+    run_genetic_algorithm(improve=function(chromosome, problem) -> chromosome)
+and this file only provides that function plus helpers.
+
+Chromosome : {match_id: {"date", "time", "venue"}}   (same as the GA)
+Fitness    : 1 / (1 + total penalty)                 (same evaluator as the GA)
+
+Neighborhood moves (each one changes one or two matches):
+    venue       move one match to another free venue (same date and time)
+    preferred   move one match to the preferred venue of one of its teams
+    venue_swap  swap the venues of two matches
+    time        change the kick-off time of one match (same day)
+    day         move one match 1 or 2 days earlier or later
+    slot_swap   swap the (date, time) of two matches
+
+Neighborhood sets (used in the experiments):
+    "venue" -> venue, preferred, venue_swap
+    "time"  -> time, day, slot_swap
+    "all"   -> all six moves
+
+Local search (hill climbing, accepts only strict improvements):
+    first : each step draws ONE random neighbor and accepts it if it is better
+    best  : each step draws NEIGHBORS_PER_STEP random neighbors and takes the best
+    Stops after `iterations` steps or `patience` steps without improvement.
+"""
 
 import random
 import time as clock
@@ -26,7 +61,7 @@ LOCAL_SEARCH_PATIENCE = 8   # steps without improvement before stopping
 EPSILON = 1e-9
 
 
-# Evaluation with a counter
+
 
 class Evaluator:
     """
@@ -61,9 +96,17 @@ class LocalSearchStats:
     improved: int = 0       # runs that found a better schedule
     steps: int = 0          # hill-climbing steps
     total_gain: float = 0.0  # sum of penalty reductions
+    history: list = None
+    move_attempts: dict = None
+    move_improvements: dict = None
+
+    def __post_init__(self):
+        self.history = [] if self.history is None else self.history
+        self.move_attempts = {name: 0 for name in MOVES} if self.move_attempts is None else self.move_attempts
+        self.move_improvements = {name: 0 for name in MOVES} if self.move_improvements is None else self.move_improvements
 
 
-# Neighborhood generation
+
 
 class _Context:
     """Fast lookups on one schedule, used to build only feasible neighbors."""
@@ -229,11 +272,47 @@ def random_neighbor(chromosome, problem, moves="all", rng=random, _ctx=None):
     return None
 
 
-# Local search
+
+_PENALTY_COMPONENTS = (
+    "preferred_venue_penalty", "venue_distribution_penalty",
+    "daily_distribution_penalty", "kickoff_balance_penalty", "rest_penalty",
+)
+
+
+def _dominant_penalty(evaluation):
+    """Name the largest soft-constraint component in an evaluation."""
+    return max(_PENALTY_COMPONENTS, key=lambda key: evaluation.get(key, 0.0))
+
+
+def _weighted_random_neighbor(chromosome, problem, moves, weights, rng, ctx):
+    """Choose a move type using adaptive weights, then sample one feasible edit."""
+    names = list(_move_names(moves))
+    rng.shuffle(names)
+    available = []
+    for name in names:
+        edits = list(_GENERATORS[name](ctx))
+        if edits:
+            available.append((name, edits, max(0.01, weights.get(name, 1.0))))
+    if not available:
+        return None
+    total = sum(item[2] for item in available)
+    pick = rng.random() * total
+    for name, edits, weight in available:
+        pick -= weight
+        if pick <= 0:
+            return name, _apply(chromosome, rng.choice(edits))
+    name, edits, _ = available[-1]
+    return name, _apply(chromosome, rng.choice(edits))
+
+
+def _guided_candidate_key(candidate_eval, dominant_key):
+    """Prioritize reducing the currently largest penalty, then total penalty."""
+    return (candidate_eval.get(dominant_key, 0.0), candidate_eval["total_penalty"])
 
 def local_search(chromosome, problem, iterations=LOCAL_SEARCH_ITERATIONS,
                  moves="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
-                 patience=LOCAL_SEARCH_PATIENCE, evaluator=None, stats=None, rng=random):
+                 patience=LOCAL_SEARCH_PATIENCE, evaluator=None, stats=None, rng=random,
+                 guidance="random", adaptive=False):
     """
     Hill climbing. Returns an improved COPY of the schedule (never worse than
     the input, always valid if the input is valid).
@@ -245,34 +324,64 @@ def local_search(chromosome, problem, iterations=LOCAL_SEARCH_ITERATIONS,
     """
     if strategy not in STRATEGIES:
         raise ValueError(f"strategy must be one of {STRATEGIES}.")
+    if guidance not in ("random", "penalty"):
+        raise ValueError("guidance must be 'random' or 'penalty'.")
     if iterations < 0:
         raise ValueError("iterations cannot be negative.")
     evaluator = evaluator or Evaluator(problem)
 
     current = copy_chromosome(chromosome)
     penalty, valid = evaluator(current)
+    current_eval = problem.evaluate(current)
     start_penalty = penalty
     sample = 1 if strategy == "first" else max(1, neighbors_per_step)
     stale, steps = 0, 0
+    move_weights = {name: 1.0 for name in _move_names(moves)}
 
     for _ in range(iterations):
         steps += 1
         ctx = _Context(current, problem)
-        best_neighbor, best_penalty = None, penalty
+        best_neighbor, best_penalty, best_move = None, penalty, None
+        dominant_key = _dominant_penalty(current_eval)
+        best_guided_key = (current_eval.get(dominant_key, 0.0), penalty)
         for _ in range(sample):
-            found = random_neighbor(current, problem, moves, rng, _ctx=ctx)
+            found = (_weighted_random_neighbor(current, problem, moves, move_weights, rng, ctx)
+                     if adaptive else random_neighbor(current, problem, moves, rng, _ctx=ctx))
             if found is None:
                 break
-            candidate = found[1]
+            move_name, candidate = found
+            if stats is not None:
+                stats.move_attempts[move_name] = stats.move_attempts.get(move_name, 0) + 1
             cand_penalty, cand_valid = evaluator(candidate)
-            if cand_valid and cand_penalty < best_penalty - EPSILON:
-                best_neighbor, best_penalty = candidate, cand_penalty
+            if not cand_valid:
+                continue
+            cand_eval = problem.evaluate(candidate) if guidance == "penalty" else None
+            improves = cand_penalty < best_penalty - EPSILON
+            guided_key = _guided_candidate_key(cand_eval, dominant_key) if cand_eval else (cand_penalty,)
+            if improves and (best_neighbor is None or
+                             (guidance == "penalty" and guided_key < best_guided_key) or
+                             (guidance == "random" and cand_penalty < best_penalty - EPSILON)):
+                best_neighbor, best_penalty, best_move = candidate, cand_penalty, move_name
+                if cand_eval is not None:
+                    best_guided_key = guided_key
         if best_neighbor is not None:
             current, penalty, stale = best_neighbor, best_penalty, 0
+            current_eval = problem.evaluate(current)
+            if stats is not None and best_move is not None:
+                stats.move_improvements[best_move] = stats.move_improvements.get(best_move, 0) + 1
+            if adaptive and best_move is not None:
+                move_weights[best_move] = min(8.0, move_weights[best_move] * 1.25)
         else:
             stale += 1
+            if adaptive:
+                for name in move_weights:
+                    move_weights[name] = max(0.2, move_weights[name] * 0.92)
             if stale >= patience:
                 break
+        if stats is not None:
+            stats.history.append({"step": steps, "penalty": penalty,
+                                  "dominant_penalty": _dominant_penalty(current_eval),
+                                  "move": best_move, "improved": best_neighbor is not None})
 
     if stats is not None:
         stats.steps += steps
@@ -284,7 +393,8 @@ def local_search(chromosome, problem, iterations=LOCAL_SEARCH_ITERATIONS,
 
 def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
                  moves="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
-                 patience=LOCAL_SEARCH_PATIENCE, stats=None, rng=random):
+                 patience=LOCAL_SEARCH_PATIENCE, stats=None, rng=random,
+                 guidance="random", adaptive=False):
     """
     Builds the `improve(chromosome, problem)` function for the GA hook.
     With probability `rate` the child goes through the local search,
@@ -296,21 +406,18 @@ def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
     _move_names(moves)  # validates the names early
     stats = stats if stats is not None else LocalSearchStats()
     holder = {}
-    returned = set()    # schedules handed back to the GA, which evaluates them too
 
     def improve(chromosome, problem):
         stats.calls += 1
         if rng.random() >= rate:
-            returned.add(chromosome_key(chromosome))
             return chromosome
         evaluator = holder.get("evaluator")
         if evaluator is None or evaluator.problem is not problem:
             evaluator = holder["evaluator"] = Evaluator(problem)
         stats.applied += 1
-        result = local_search(chromosome, problem, iterations, moves, strategy,
-                              neighbors_per_step, patience, evaluator, stats, rng)
-        returned.add(chromosome_key(result))
-        return result
+        return local_search(chromosome, problem, iterations, moves, strategy,
+                            neighbors_per_step, patience, evaluator, stats, rng,
+                            guidance, adaptive)
 
     class _Handle:  # lets the caller read the evaluator created lazily
         @property
@@ -318,21 +425,16 @@ def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
             evaluator = holder.get("evaluator")
             return evaluator.evaluations if evaluator else 0
 
-        @property
-        def shared(self):
-            """Schedules evaluated by the local search and again by the GA."""
-            evaluator = holder.get("evaluator")
-            return len(returned & evaluator.cache.keys()) if evaluator else 0
-
     return improve, _Handle(), stats
 
 
-# The memetic algorithm
+
 
 def run_memetic_algorithm(
     local_search_rate=LOCAL_SEARCH_RATE, local_search_iterations=LOCAL_SEARCH_ITERATIONS,
     neighborhood="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
-    local_search_patience=LOCAL_SEARCH_PATIENCE, info=None, **ga_kwargs,
+    local_search_patience=LOCAL_SEARCH_PATIENCE, guidance="random",
+    adaptive_search=False, info=None, **ga_kwargs,
 ):
     """
     Runs the GA with the local search attached to every child.
@@ -355,21 +457,35 @@ def run_memetic_algorithm(
     rng = random.Random(ga_kwargs.get("seed"))
     improve, handle, stats = make_improve(
         local_search_rate, local_search_iterations, neighborhood, strategy,
-        neighbors_per_step, local_search_patience, rng=rng)
+        neighbors_per_step, local_search_patience, rng=rng,
+        guidance=guidance, adaptive=adaptive_search)
     inner = {}
     result = run_genetic_algorithm(improve=improve, info=inner, **ga_kwargs)
     inner.update(
         ls_calls=stats.calls, ls_applied=stats.applied, ls_improved=stats.improved,
         ls_steps=stats.steps, ls_gain=stats.total_gain,
         ls_evaluations=handle.evaluations,
-        total_evaluations=inner.get("evaluations", 0) + handle.evaluations - handle.shared,
+        total_evaluations=inner.get("evaluations", 0) + handle.evaluations,
+        local_search_history=stats.history,
+        move_attempts=dict(stats.move_attempts),
+        move_improvements=dict(stats.move_improvements),
+        search_guidance=guidance,
+        adaptive_search=adaptive_search,
     )
+    # Generation-level history is directly useful for plots and GA/MA analysis.
+    if isinstance(result, tuple) and len(result) >= 3:
+        best_history = result[2]
+        average_history = result[3] if len(result) > 3 else None
+        inner["optimization_history"] = [
+            {"generation": index + 1, "best_fitness": best_value,
+             "average_fitness": average_history[index] if average_history is not None else None}
+            for index, best_value in enumerate(best_history)
+        ]
     if info is not None:
         info.update(inner)
     return result
 
 
-# GA vs MA COMPARISON AND OUTPUT
 
 def compare_ga_ma(problem=None, seed=0, ga_options=None, ma_options=None):
     """
