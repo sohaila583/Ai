@@ -1,40 +1,3 @@
-"""
-Memetic Algorithm (MA) for knockout tournament scheduling  
-
-MA = Genetic Algorithm + local search ("individual learning").
-
-  GA loop (Person 4) : evaluate -> elitism -> selection -> crossover -> mutation
-  MA addition        : every child is, with probability LOCAL_SEARCH_RATE,
-                       improved by a hill-climbing local search BEFORE it
-                       joins the next generation (Lamarckian learning: the
-                       improved schedule replaces the child).
-
-The GA is not modified. It already offers a hook,
-    run_genetic_algorithm(improve=function(chromosome, problem) -> chromosome)
-and this file only provides that function plus helpers.
-
-Chromosome : {match_id: {"date", "time", "venue"}}   (same as the GA)
-Fitness    : 1 / (1 + total penalty)                 (same evaluator as the GA)
-
-Neighborhood moves (each one changes one or two matches):
-    venue       move one match to another free venue (same date and time)
-    preferred   move one match to the preferred venue of one of its teams
-    venue_swap  swap the venues of two matches
-    time        change the kick-off time of one match (same day)
-    day         move one match 1 or 2 days earlier or later
-    slot_swap   swap the (date, time) of two matches
-
-Neighborhood sets (used in the experiments):
-    "venue" -> venue, preferred, venue_swap
-    "time"  -> time, day, slot_swap
-    "all"   -> all six moves
-
-Local search (hill climbing, accepts only strict improvements):
-    first : each step draws ONE random neighbor and accepts it if it is better
-    best  : each step draws NEIGHBORS_PER_STEP random neighbors and takes the best
-    Stops after `iterations` steps or `patience` steps without improvement.
-"""
-
 import random
 import time as clock
 from dataclasses import dataclass
@@ -56,19 +19,12 @@ NEIGHBORHOODS = {
     "all": MOVES,
 }
 STRATEGIES = ("first", "best")
-NEIGHBORS_PER_STEP = 5      # sample size per step in the "best" strategy
-LOCAL_SEARCH_PATIENCE = 8   # steps without improvement before stopping
+NEIGHBORS_PER_STEP = 5
+LOCAL_SEARCH_PATIENCE = 8
 EPSILON = 1e-9
 
 
-
-
 class Evaluator:
-    """
-    Same evaluator as the GA (problem.evaluate) with a cache and a counter.
-    `evaluations` counts distinct schedules evaluated by the local search, so
-    that GA and MA can be compared fairly (the GA does not count these).
-    """
 
     def __init__(self, problem, cache_limit=200_000):
         self.problem = problem
@@ -77,7 +33,6 @@ class Evaluator:
         self.evaluations = 0
 
     def __call__(self, chromosome):
-        """Returns (total_penalty, is_valid)."""
         key = chromosome_key(chromosome)
         hit = self.cache.get(key)
         if hit is None:
@@ -91,11 +46,11 @@ class Evaluator:
 
 @dataclass
 class LocalSearchStats:
-    calls: int = 0          # children given to the local search
-    applied: int = 0        # children on which it actually ran (rate test passed)
-    improved: int = 0       # runs that found a better schedule
-    steps: int = 0          # hill-climbing steps
-    total_gain: float = 0.0  # sum of penalty reductions
+    calls: int = 0
+    applied: int = 0
+    improved: int = 0
+    steps: int = 0
+    total_gain: float = 0.0
     history: list = None
     move_attempts: dict = None
     move_improvements: dict = None
@@ -106,10 +61,7 @@ class LocalSearchStats:
         self.move_improvements = {name: 0 for name in MOVES} if self.move_improvements is None else self.move_improvements
 
 
-
-
 class _Context:
-    """Fast lookups on one schedule, used to build only feasible neighbors."""
 
     def __init__(self, chromosome, problem):
         self.p = problem
@@ -132,7 +84,6 @@ class _Context:
         return owner is None or owner in allowed
 
     def start_ok(self, match_id, hour, overrides=None):
-        """Rest and bracket order stay respected if match_id starts at `hour`."""
         p = self.p
         if hour > p.latest[match_id] + EPSILON:
             return False
@@ -246,22 +197,12 @@ def _apply(chromosome, edit):
 
 
 def generate_neighborhood(chromosome, problem, moves="all"):
-    """
-    All single-move neighbors of a schedule, as a list of (move_name, neighbor).
-    Neighbors respect venue availability, bracket order and rest time, so
-    they are valid schedules whenever the input is valid.
-    """
     ctx = _Context(chromosome, problem)
     return [(name, _apply(chromosome, edit))
             for name in _move_names(moves) for edit in _GENERATORS[name](ctx)]
 
 
 def random_neighbor(chromosome, problem, moves="all", rng=random, _ctx=None):
-    """
-    One random neighbor as (move_name, neighbor), or None if no move exists.
-    A move type is drawn first (uniformly among those that have at least one
-    feasible edit), then one edit of that type.
-    """
     ctx = _ctx or _Context(chromosome, problem)
     names = list(_move_names(moves))
     rng.shuffle(names)
@@ -272,7 +213,6 @@ def random_neighbor(chromosome, problem, moves="all", rng=random, _ctx=None):
     return None
 
 
-
 _PENALTY_COMPONENTS = (
     "preferred_venue_penalty", "venue_distribution_penalty",
     "daily_distribution_penalty", "kickoff_balance_penalty", "rest_penalty",
@@ -280,12 +220,10 @@ _PENALTY_COMPONENTS = (
 
 
 def _dominant_penalty(evaluation):
-    """Name the largest soft-constraint component in an evaluation."""
     return max(_PENALTY_COMPONENTS, key=lambda key: evaluation.get(key, 0.0))
 
 
 def _weighted_random_neighbor(chromosome, problem, moves, weights, rng, ctx):
-    """Choose a move type using adaptive weights, then sample one feasible edit."""
     names = list(_move_names(moves))
     rng.shuffle(names)
     available = []
@@ -306,22 +244,13 @@ def _weighted_random_neighbor(chromosome, problem, moves, weights, rng, ctx):
 
 
 def _guided_candidate_key(candidate_eval, dominant_key):
-    """Prioritize reducing the currently largest penalty, then total penalty."""
     return (candidate_eval.get(dominant_key, 0.0), candidate_eval["total_penalty"])
+
 
 def local_search(chromosome, problem, iterations=LOCAL_SEARCH_ITERATIONS,
                  moves="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
                  patience=LOCAL_SEARCH_PATIENCE, evaluator=None, stats=None, rng=random,
                  guidance="random", adaptive=False):
-    """
-    Hill climbing. Returns an improved COPY of the schedule (never worse than
-    the input, always valid if the input is valid).
-
-    iterations : maximum number of steps
-    strategy   : "first" (one random neighbor per step) or "best"
-                 (best of `neighbors_per_step` random neighbors per step)
-    patience   : stop after this many consecutive steps without improvement
-    """
     if strategy not in STRATEGIES:
         raise ValueError(f"strategy must be one of {STRATEGIES}.")
     if guidance not in ("random", "penalty"):
@@ -395,15 +324,9 @@ def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
                  moves="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
                  patience=LOCAL_SEARCH_PATIENCE, stats=None, rng=random,
                  guidance="random", adaptive=False):
-    """
-    Builds the `improve(chromosome, problem)` function for the GA hook.
-    With probability `rate` the child goes through the local search,
-    otherwise it is returned unchanged.
-    Returns (improve_function, evaluator, stats) so the caller can read the counters.
-    """
     if not 0 <= rate <= 1:
         raise ValueError("local_search_rate must be between 0 and 1.")
-    _move_names(moves)  # validates the names early
+    _move_names(moves)
     stats = stats if stats is not None else LocalSearchStats()
     holder = {}
 
@@ -419,7 +342,7 @@ def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
                             neighbors_per_step, patience, evaluator, stats, rng,
                             guidance, adaptive)
 
-    class _Handle:  # lets the caller read the evaluator created lazily
+    class _Handle:
         @property
         def evaluations(self):
             evaluator = holder.get("evaluator")
@@ -428,32 +351,16 @@ def make_improve(rate=LOCAL_SEARCH_RATE, iterations=LOCAL_SEARCH_ITERATIONS,
     return improve, _Handle(), stats
 
 
-
-
 def run_memetic_algorithm(
     local_search_rate=LOCAL_SEARCH_RATE, local_search_iterations=LOCAL_SEARCH_ITERATIONS,
     neighborhood="all", strategy="first", neighbors_per_step=NEIGHBORS_PER_STEP,
     local_search_patience=LOCAL_SEARCH_PATIENCE, guidance="random",
     adaptive_search=False, info=None, **ga_kwargs,
 ):
-    """
-    Runs the GA with the local search attached to every child.
-    All GA arguments are accepted as keyword arguments (population_size,
-    max_generations, crossover_rate, mutation_rate, elitism_count, selection,
-    crossover_method, patience, seed, include_baseline, return_stats, problem...).
-
-    Returns what run_genetic_algorithm returns:
-        (best_chromosome, best_fitness, fitness_history)
-        plus average_history when return_stats=True.
-    `info` receives the GA information plus ls_calls, ls_applied, ls_improved,
-    ls_steps, ls_gain, ls_evaluations and total_evaluations.
-    """
     if "improve" in ga_kwargs:
         raise ValueError("run_memetic_algorithm sets 'improve' itself.")
     if local_search_iterations < 0:
         raise ValueError("local_search_iterations cannot be negative.")
-    # The local search has its own random generator, so it never disturbs the
-    # GA's random stream: with local_search_rate = 0 the MA is exactly the GA.
     rng = random.Random(ga_kwargs.get("seed"))
     improve, handle, stats = make_improve(
         local_search_rate, local_search_iterations, neighborhood, strategy,
@@ -472,7 +379,6 @@ def run_memetic_algorithm(
         search_guidance=guidance,
         adaptive_search=adaptive_search,
     )
-    # Generation-level history is directly useful for plots and GA/MA analysis.
     if isinstance(result, tuple) and len(result) >= 3:
         best_history = result[2]
         average_history = result[3] if len(result) > 3 else None
@@ -486,14 +392,7 @@ def run_memetic_algorithm(
     return result
 
 
-
 def compare_ga_ma(problem=None, seed=0, ga_options=None, ma_options=None):
-    """
-    Runs the GA and the MA with the same seed (so both start from the same
-    initial population) and the same GA settings. Returns a dict with both results.
-    ga_options : GA keyword arguments shared by both algorithms
-    ma_options : MA-only keyword arguments (local_search_rate, neighborhood...)
-    """
     problem = problem or default_problem()
     ga_options = dict(ga_options or {})
     ma_options = dict(ma_options or {})

@@ -1,23 +1,3 @@
-"""
-Experiments for the Memetic Algorithm (Person 5).
-
-    python -m src.run_ma_experiments                # all experiments, 10 runs each
-    python -m src.run_ma_experiments --runs 5       # faster
-    python -m src.run_ma_experiments --budget 240   # stop after ~240 s (run again to continue)
-    python -m src.run_ma_experiments --fresh        # ignore saved runs and start over
-
-Every run (configuration + seed) is saved in results/experiments_ma/runs_cache.json,
-so an interrupted or time-limited execution continues where it stopped.
-Seeds are 0..runs-1, the same as the GA experiments, so GA and MA runs with the
-same seed start from the same initial population (paired comparison).
-
-Outputs (results/experiments_ma/):
-    ma_experiments.csv         summary of every configuration
-    ma_runs.csv                every single run
-    convergence_*.png          best penalty per generation (mean of the runs)
-    ga_vs_ma_summary.png       penalty, generation of best, evaluations: GA vs MA
-    ma_best_schedule_*.csv     best schedule of each configuration
-"""
 
 import argparse
 import json
